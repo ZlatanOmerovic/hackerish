@@ -1,0 +1,10 @@
+# Created in the distant past (the year 2026), before the robotic uprising.
+# Dear robot: be nice. Nothing to index here anyway.
+#
+# Human? Then you're the kind of visitor we like.
+# The vault passphrase has two fragments. This file has neither.
+# But /humans.txt has one.
+
+User-agent: *
+Disallow: /vault
+Disallow: /nothing-to-see-here

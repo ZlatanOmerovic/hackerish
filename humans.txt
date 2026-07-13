@@ -1,0 +1,11 @@
+/* TEAM */
+Operator: guest
+Location: somewhere green-on-black
+
+/* SITE */
+Stack: HTML, CSS, JS. No frameworks. No backend. No mercy.
+Standards: CRT-1986, KONAMI-1986, XKCD-149
+
+/* SECRET */
+Second passphrase fragment: "is-a-lie"
+Assemble: open sesame <first>-<second>
