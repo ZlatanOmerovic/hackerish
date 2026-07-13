@@ -22,6 +22,7 @@
     --green-dim: #0a3d1c;
     --green-mid: #12873f;
     --bg: #030905;
+    --glow: rgba(0, 255, 65, 0.55);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; }
@@ -39,7 +40,7 @@
     height: 100%;
     padding: 2rem;
     overflow-y: auto;
-    text-shadow: 0 0 6px rgba(0, 255, 65, 0.55);
+    text-shadow: 0 0 6px var(--glow);
     animation: flicker 4s infinite;
   }
   .crt::before {
@@ -268,6 +269,7 @@ async function boot() {
 const rainCanvas = document.getElementById("rain");
 const ctx = rainCanvas.getContext("2d");
 let rainTimer = null;
+let glyphColor = "#00ff41";
 
 function startRain(durationMs = 8000) {
   rainCanvas.width = innerWidth;
@@ -280,7 +282,7 @@ function startRain(durationMs = 8000) {
   rainTimer = setInterval(() => {
     ctx.fillStyle = "rgba(3, 9, 5, 0.08)";
     ctx.fillRect(0, 0, rainCanvas.width, rainCanvas.height);
-    ctx.fillStyle = "#00ff41";
+    ctx.fillStyle = glyphColor;
     ctx.font = "15px monospace";
     drops.forEach((y, i) => {
       ctx.fillText(glyphs[Math.floor(Math.random() * glyphs.length)], i * 16, y * 16);
@@ -311,6 +313,126 @@ document.addEventListener("keydown", e => {
   }
 });
 
+/* ---------- fun-command helpers ---------- */
+const BOOT_TIME = Date.now();
+let currentTheme = "green";
+
+const THEMES = {
+  green: { fg: "#00ff41", mid: "#12873f", glow: "rgba(0, 255, 65, 0.55)" },
+  amber: { fg: "#ffb000", mid: "#8a6200", glow: "rgba(255, 176, 0, 0.55)" },
+  blue:  { fg: "#00b0ff", mid: "#00618c", glow: "rgba(0, 176, 255, 0.55)" },
+};
+
+function applyTheme(name) {
+  const t = THEMES[name];
+  if (!t) return false;
+  const root = document.documentElement.style;
+  root.setProperty("--green", t.fg);
+  root.setProperty("--green-mid", t.mid);
+  root.setProperty("--glow", t.glow);
+  glyphColor = t.fg;
+  currentTheme = name;
+  return true;
+}
+
+const FORTUNES = [
+  "Talk is cheap. Show me the code. — Linus Torvalds",
+  "There is no place like 127.0.0.1.",
+  "It works on my machine. — every developer, ever",
+  "The quieter you become, the more you are able to hear. — Kali Linux motto",
+  "Never trust a computer you can't throw out a window. — Steve Wozniak",
+  "Given enough eyeballs, all bugs are shallow. — Linus's Law",
+  "First, solve the problem. Then, write the code. — John Johnson",
+  "A ship in port is safe, but that's not what ships are built for. — Grace Hopper",
+  "Two hard things in CS: cache invalidation, naming things, and off-by-one errors.",
+];
+
+function wrapText(s, width = 40) {
+  const words = s.split(/\s+/);
+  const lines = [];
+  let cur = "";
+  for (const word of words) {
+    if ((cur + " " + word).trim().length > width) { lines.push(cur.trim()); cur = word; }
+    else cur += " " + word;
+  }
+  if (cur.trim()) lines.push(cur.trim());
+  return lines;
+}
+
+function cowsayText(msg) {
+  const lines = wrapText(msg);
+  const w = Math.max(...lines.map(l => l.length));
+  const body = lines.map((l, i) => {
+    const pad = l.padEnd(w);
+    if (lines.length === 1) return `< ${pad} >`;
+    const [a, b] = i === 0 ? ["/", "\\"] : i === lines.length - 1 ? ["\\", "/"] : ["|", "|"];
+    return `${a} ${pad} ${b}`;
+  }).join("\n");
+  const cow = String.raw`
+        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||`;
+  return " " + "_".repeat(w + 2) + "\n" + body + "\n " + "-".repeat(w + 2) + cow;
+}
+
+const TRAIN = String.raw`
+      ====        ________
+  _D _|  |_______/        \__I_I_____===__|__________
+   |(_)---  |   H\________/ |   |        =|___ ___|
+   /     |  |   H  |  |     |   |         ||_| |_||
+  |      |  |   H  |__--------------------| [___] |
+  |,_____|__|___H__/__|_____/[][]~\_______|_______|_
+  |o|      o  O=====O=====O=====O         |_D__D__|
+   \_/      \__/  \__/  \__/  \__/         \_/ \_/`;
+
+function trainRun() {
+  const el = document.createElement("pre");
+  el.textContent = TRAIN;
+  el.style.cssText =
+    "position:fixed;top:35%;left:100vw;z-index:20;margin:0;pointer-events:none;" +
+    "font-family:inherit;color:var(--green);text-shadow:0 0 6px var(--glow);" +
+    "transition:transform 5s linear;";
+  document.body.appendChild(el);
+  requestAnimationFrame(() => {
+    el.style.transform = "translateX(calc(-100vw - 60ch))";
+  });
+  setTimeout(() => el.remove(), 5200);
+}
+
+async function progressBar(label, ms = 1200) {
+  const div = print("");
+  const width = 24;
+  const steps = 12;
+  for (let i = 0; i <= steps; i++) {
+    const filled = Math.round((i / steps) * width);
+    div.textContent = `${label} [${"█".repeat(filled)}${"-".repeat(width - filled)}] ${Math.round((i / steps) * 100)}%`;
+    scrollDown();
+    await sleep(ms / steps);
+  }
+}
+
+async function hackRun(target) {
+  await typeOut(`[*] resolving ${target} ... done`, "dim", 8);
+  await typeOut(`[*] scanning ports .... 22 closed, 80 open, 443 open, 1337 OPEN`, "dim", 8);
+  await typeOut(`[*] fingerprinting .... h3ll0-web 1.33.7 (obviously)`, "dim", 8);
+  await progressBar("[*] bypassing firewall", 1200);
+  await progressBar("[*] injecting payload ", 1500);
+  print("ACCESS GRANTED", "glitch");
+  print(`(nothing was hacked. ${target} is fine. hollywood mode only.)`, "dim");
+}
+
+async function pingRun(host) {
+  print(`PING ${host} 56 data bytes`);
+  for (let i = 0; i < 4; i++) {
+    await sleep(400);
+    print(`64 bytes from ${host}: icmp_seq=${i} ttl=64 time=${(Math.random() * 40 + 2).toFixed(1)} ms`);
+  }
+  print(`--- ${host} ping statistics ---`);
+  print("4 packets transmitted, 4 received, 0% packet loss (fake, like everything here)", "dim");
+}
+
 /* ---------- commands ---------- */
 const FILES = {
   "about.txt": "Hello-world demo of the hackerish aesthetic.\nCRT + boot + terminal + hidden layers. View source for layer two.",
@@ -329,6 +451,13 @@ const COMMANDS = {
       "  cat <file>    read file",
       "  matrix        follow the white rabbit",
       "  sound on|off  CRT hum + key clicks",
+      "  theme <name>  green | amber | blue | matrix",
+      "  neofetch      system info, such as it is",
+      "  fortune       wisdom dispenser",
+      "  cowsay <msg>  moo",
+      "  hack <host>   hollywood mode",
+      "  ping <host>   fake packets, real vibes",
+      "  echo / date / uptime / history",
       "  clear         wipe screen",
       "  reboot        run boot sequence again",
       "  exit          (you can check out any time you like...)",
@@ -367,7 +496,61 @@ const COMMANDS = {
   clear() { out.innerHTML = ""; return null; },
   reboot() { out.innerHTML = ""; promptLine.style.display = "none"; boot(); return null; },
   exit: () => "...but you can never leave.",
+  echo: args => args.join(" "),
+  date: () => new Date().toString(),
+  uptime() {
+    const s = Math.floor((Date.now() - BOOT_TIME) / 1000);
+    return `up ${Math.floor(s / 60)}m ${s % 60}s, 1 user, load average: 0.42, 0.13, 0.37`;
+  },
+  history: () => history.slice().reverse().map((h, i) => ` ${i + 1}  ${h}`).join("\n") || "(empty)",
+  fortune: () => FORTUNES[Math.floor(Math.random() * FORTUNES.length)],
+  cowsay(args) {
+    return cowsayText(args.join(" ") || FORTUNES[Math.floor(Math.random() * FORTUNES.length)]);
+  },
+  neofetch() {
+    const ua = navigator.userAgent;
+    const browser = ua.includes("Firefox") ? "Firefox" : ua.includes("Edg") ? "Edge"
+      : ua.includes("Chrome") ? "Chrome" : ua.includes("Safari") ? "Safari" : "unknown";
+    const up = Math.floor((Date.now() - BOOT_TIME) / 1000);
+    const logo = [
+      "    .--.    ",
+      "   |o_o |   ",
+      "   |:_/ |   ",
+      "  //   \\ \\  ",
+      " (|     | ) ",
+      "/'\\_   _/`\\ ",
+      "\\___)=(___/ ",
+    ];
+    const info = [
+      "guest@h3ll0",
+      "-----------",
+      "OS: h3ll0-web 1.33.7",
+      `Host: ${browser}`,
+      "Kernel: vanilla-js",
+      `Uptime: ${Math.floor(up / 60)}m ${up % 60}s`,
+      "Shell: h3sh 0.1",
+      `Resolution: ${innerWidth}x${innerHeight}`,
+      `Theme: ${currentTheme}`,
+      "Memory: 640K (enough)",
+    ];
+    const rows = Math.max(logo.length, info.length);
+    return Array.from({ length: rows }, (_, i) =>
+      (logo[i] || " ".repeat(12)) + "  " + (info[i] || "")).join("\n");
+  },
+  theme(args) {
+    const name = (args[0] || "").toLowerCase();
+    if (name === "matrix") {
+      applyTheme("green");
+      startRain(0);
+      return "theme: matrix (rain stays until `theme green`)";
+    }
+    if (applyTheme(name)) { stopRain(); return `theme: ${name}`; }
+    return "themes: green, amber, blue, matrix";
+  },
+  ping(args) { pingRun(args[0] || "127.0.0.1"); return null; },
+  hack(args) { hackRun(args[0] || "the-mainframe"); return null; },
   /* unlisted */
+  sl() { trainRun(); return "you have mistyped `ls` for the last time."; },
   iddqd: () => "GOD MODE. Doesn't help here, but respect for trying.",
   xyzzy: () => "Nothing happens. (Twice as funny if you know why.)",
   vault() {
@@ -415,6 +598,17 @@ cmdInput.addEventListener("keydown", e => {
     cmdInput.value = history[--histPos]; typedSpan.textContent = cmdInput.value;
   } else if (e.key === "ArrowDown" && histPos === 0) {
     histPos = -1; cmdInput.value = ""; typedSpan.textContent = "";
+  } else if (e.key === "Tab") {
+    e.preventDefault();
+    const cur = cmdInput.value.trimStart();
+    if (!cur || cur.includes(" ")) return;
+    const matches = Object.keys(COMMANDS).filter(c => c.startsWith(cur.toLowerCase()));
+    if (matches.length === 1) {
+      cmdInput.value = matches[0] + " ";
+      typedSpan.textContent = cmdInput.value;
+    } else if (matches.length > 1) {
+      print(matches.join("  "), "dim");
+    }
   }
 });
 
